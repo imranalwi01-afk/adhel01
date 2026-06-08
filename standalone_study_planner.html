@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Study Planner 🎀</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        coquette: {
+                            pink: '#FFBEC8',
+                            rose: '#FFF0F2',
+                            lace: '#FFFBFB',
+                            gold: '#D4AF37',
+                            charcoal: '#3D2D30',
+                            hot: '#FF6384',
+                            accent: '#FF8DA1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- React & ReactDOM via CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel via CDN (to parse JSX on-the-fly) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #FFF0F2;
+            color: #3D2D30;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFF0F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #FFBEC8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF8DA1;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- React App Container -->
+    <div id="root"></div>
+
+    <!-- Application Script written in ES6 JSX -->
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Custom Motivations List
+        const DAILY_MOTIVATIONS = [
+            "Merapikan meja belajar adalah langkah awal merapikan masa depanmu. Semangat belajar ya! 🎀",
+            "Fokuslah pada proses kecil hari ini. Setiap baris catatanmu hari ini mendekatkanmu ke cita-citamu. ✨",
+            "Jangan lupa untuk beristirahat di sela-sela waktu belajar. Secangkir teh hangat akan mengembalikan energimu. ☕",
+            "Belajar bukanlah kompetisi berlari cepat dengan orang lain, melainkan perjalanan indah menemukan minatmu sendiri. 🌸",
+            "Setiap perjuangan memahami rumus sulit hari ini adalah jembatan menuju pemahaman cerdas hari esok! 🎀",
+            "Lakukan yang terbaik hari ini agar kamu di masa depan berterima kasih atas seluruh ketekunanmu sekarang. ⭐️"
+        ];
+
+        // Custom Pastel Color Presets for Subject Labels
+        const PASTEL_COLORS = ['#FFB4C2', '#C8E4FF', '#FFECA1', '#D2FFD2', '#E8D3FF', '#FFD0B4'];
+        
+        // Custom Synthesizer using Web Audio API
+        function playChimeSound(type) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+
+                if (type === 'bell') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.8);
+                } else if (type === 'levelUp') {
+                    const frequencies = [523.25, 659.25, 783.99, 1046.50];
+                    frequencies.forEach((f, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now + i * 0.1);
+                        gain.gain.setValueAtTime(0.2, now + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.4);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.1);
+                        osc.stop(now + i * 0.1 + 0.5);
+                    });
+                } else if (type === 'success') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1320, now);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.5);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                }
+            } catch (error) {
+                console.log('Audio Context suppressed or not supported:', error);
+            }
+        }
+
+        // --- MAIN APP COMPONENT ---
+        function App() {
+            // General Persistent State
+            const [userName, setUserName] = useState(() => localStorage.getItem('study_planner_username') || 'Adel');
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+            // Subjects and Progress State
+            const [subjects, setSubjects] = useState(() => {
+                const saved = localStorage.getItem('study_planner_subjects');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'sub-1', name: 'Matematika', color: '#FFB4C2', progress: 65, lastGrade: 95 },
+                    { id: 'sub-2', name: 'Bahasa Indonesia', color: '#C8E4FF', progress: 40 },
+                    { id: 'sub-3', name: 'Bahasa Inggris', color: '#FFECA1', progress: 85, lastGrade: 88 },
+                    { id: 'sub-4', name: 'Fisika', color: '#D2FFD2', progress: 30 }
+                ];
+            });
+
+            // Schedule Lessons State
+            const [schedules, setSchedules] = useState(() => {
+                const saved = localStorage.getItem('study_planner_schedules');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'sch-1', subjectName: 'Matematika', day: 'Monday', startTime: '08:00', endTime: '09:30', notes: 'Bab Trigonometri', color: '#FFB4C2' },
+                    { id: 'sch-2', subjectName: 'Bahasa Indonesia', day: 'Monday', startTime: '10:00', endTime: '11:30', notes: 'Menulis Resensi', color: '#C8E4FF' },
+                    { id: 'sch-3', subjectName: 'Fisika', day: 'Wednesday', startTime: '08:00', endTime: '09:30', notes: 'Teori Relativitas', color: '#D2FFD2' }
+                ];
+            });
+
+            // Tasks/Assignments List State
+            const [assignments, setAssignments] = useState(() => {
+                const saved = localStorage.getItem('study_planner_assignments');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'ass-1', title: 'Latihan Soal Trigonometri', subjectName: 'Matematika', dueDate: '2026-06-12', priority: 'high', status: 'todo' },
+                    { id: 'ass-2', title: 'Presentasi Slide Relativitas', subjectName: 'Fisika', dueDate: '2026-06-18', priority: 'medium', status: 'in_progress' }
+                ];
+            });
+
+            // Exams Checklist State
+            const [exams, setExams] = useState(() => {
+                const saved = localStorage.getItem('study_planner_exams');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'ex-1', title: 'Penilaian Akhir Semester Ganjil', subjectName: 'Matematika', date: '2026-06-25', targetGrade: 95 },
+                    { id: 'ex-2', title: 'Kuis Bab Kinematika', subjectName: 'Fisika', date: '2026-06-15', targetGrade: 90 }
+                ];
+            });
+
+            // Todos State
+            const [todos, setTodos] = useState(() => {
+                const saved = localStorage.getItem('study_planner_todos');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'todo-1', text: 'Melatih 10 Soal Logaritma', completed: false, date: '2026-06-08' },
+                    { id: 'todo-2', text: 'Istirahat sore 30 menit', completed: true, date: '2026-06-08' }
+                ];
+            });
+
+            // Habits State
+            const [habits, setHabits] = useState(() => {
+                const saved = localStorage.getItem('study_planner_habits');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'hb-1', name: 'Belajar 1 Jam Sehari Beruntun', streak: 4, history: { '2026-06-07': true, '2026-06-06': true } },
+                    { id: 'hb-2', name: 'Minum Air Putih 2L Sehari', streak: 2, history: { '2026-06-07': true } }
+                ];
+            });
+
+            // Grades History State
+            const [grades, setGrades] = useState(() => {
+                const saved = localStorage.getItem('study_planner_grades');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'gr-1', subjectName: 'Matematika', title: 'Kuis 1 Eksponen', score: 95, date: '2026-06-02' },
+                    { id: 'gr-2', subjectName: 'Bahasa Inggris', title: 'Speaking Evaluation', score: 88, date: '2026-06-05' }
+                ];
+            });
+
+            // Note List State
+            const [notes, setNotes] = useState(() => {
+                const saved = localStorage.getItem('study_planner_notes');
+                return saved ? JSON.parse(saved) : [
+                    { id: 'not-1', title: 'Rumus Kilat Logaritma', content: 'Sifat-sifat dasar logaritma:\n1. ª log a = 1\n2. ª log 1 = 0\n3. ª log(b.c) = ª log b + ª log c\n4. ª log(b/c) = ª log b - ª log c', category: 'formula', updatedAt: '2026-06-08T10:00:00.000Z' }
+                ];
+            });
+
+            // Notifications State
+            const [notifications, setNotifications] = useState([]);
+
+            // Synchronize on local storage change
+            useEffect(() => {
+                localStorage.setItem('study_planner_username', userName);
+            }, [userName]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_subjects', JSON.stringify(subjects));
+            }, [subjects]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_schedules', JSON.stringify(schedules));
+            }, [schedules]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_assignments', JSON.stringify(assignments));
+            }, [assignments]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_exams', JSON.stringify(exams));
+            }, [exams]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_todos', JSON.stringify(todos));
+            }, [todos]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_habits', JSON.stringify(habits));
+            }, [habits]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_grades', JSON.stringify(grades));
+            }, [grades]);
+            useEffect(() => {
+                localStorage.setItem('study_planner_notes', JSON.stringify(notes));
+            }, [notes]);
+
+            const isManualScroll = useRef(false);
+
+            // Intersection Observer to link scrolling positions to tab links
+            useEffect(() => {
+                const observerOptions = {
+                    root: null,
+                    rootMargin: '-30% 0px -60% 0px',
+                    threshold: 0,
+                };
+
+                const observerCallback = (entries) => {
+                    if (isManualScroll.current) return;
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            setActiveTab(entry.target.id);
+                        }
+                    });
+                };
+
+                const observer = new IntersectionObserver(observerCallback, observerOptions);
+                const sections = ['dashboard', 'schedule', 'exams', 'focus', 'subjects', 'notes'];
+                
+                sections.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) observer.observe(el);
+                });
+
+                return () => observer.disconnect();
+            }, []);
+
+            const addNotification = (title, message, type = 'system') => {
+                const next: any = {
+                    id: 'notif-' + Date.now(),
+                    title,
+                    message,
+                    type,
+                    timestamp: new Date().toISOString(),
+                    read: false,
+                };
+                setNotifications((prev) => [next, ...prev]);
+            };
+
+            const handleTabChange = (tabId) => {
+                setActiveTab(tabId);
+                setMobileMenuOpen(false);
+                
+                const element = document.getElementById(tabId);
+                if (element) {
+                    isManualScroll.current = true;
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    setTimeout(() => {
+                        isManualScroll.current = false;
+                    }, 800);
+                }
+            };
+
+            const navItems = [
+                { id: 'dashboard', label: 'Overview', icon: 'layout-dashboard' },
+                { id: 'schedule', label: 'Jadwal & Tugas', icon: 'calendar' },
+                { id: 'exams', label: 'Ujian & Kalender', icon: 'star' },
+                { id: 'focus', label: 'Fokus & Habit', icon: 'clock' },
+                { id: 'subjects', label: 'Pelajaran & Nilai', icon: 'book-open' },
+                { id: 'notes', label: 'Catatan Belajar', icon: 'file-text' }
+            ];
+
+            return (
+                <div className="flex h-screen overflow-hidden bg-[#FFF5F6]">
+                    
+                    {/* Left Sidebar Menu for Desktop */}
+                    <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-[#FFE6EA] p-6 justify-between shrink-0">
+                        <div className="space-y-6">
+                            {/* Logo coquette style */}
+                            <div className="flex items-center gap-2 pb-4 border-b border-[#FFF0F2]">
+                                <span className="text-xl">🌸</span>
+                                <div>
+                                    <h2 className="font-display font-extrabold text-[#523A3E] leading-none mb-0.5 text-sm uppercase tracking-wide">
+                                        Smart Study
+                                    </h2>
+                                    <span className="text-[10px] text-coquette-hot font-bold uppercase tracking-wider">Planner 🎀</span>
+                                </div>
+                            </div>
+
+                            {/* Sidebar Nav Items */}
+                            <nav className="space-y-1">
+                                {navItems.map((item) => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => handleTabChange(item.id)}
+                                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+                                            activeTab === item.id
+                                                ? 'bg-[#FFEBEF] text-[#FF6384] shadow-sm font-extrabold'
+                                                : 'text-[#8A6167] hover:bg-[#FFF5F6] hover:text-[#FF6384]'
+                                        }`}
+                                    >
+                                        <i data-lucide={item.icon} class="w-4 h-4"></i>
+                                        <span>{item.label}</span>
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+
+                        {/* Coquette Credit Ribbon */}
+                        <div className="border-t border-[#FFF0F2] pt-4 text-center">
+                            <p className="text-[10px] text-[#A67E83] font-bold uppercase tracking-wider">Stay Chic, Stay Smart 🎀</p>
+                        </div>
+                    </aside>
+
+                    {/* Right core panel stacked views with sticky top nav */}
+                    <div className="flex-1 flex flex-col h-full overflow-hidden">
+                        
+                        {/* Upper Top Navbar */}
+                        <header className="bg-white border-b border-[#FFE6EA] h-16 flex items-center justify-between px-6 shrink-0 relative z-30">
+                            <div className="flex items-center gap-3">
+                                {/* Mobile Menu Trigger Button */}
+                                <button
+                                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                                    className="lg:hidden p-2 rounded-xl border border-[#FFD0D8] text-[#836166]"
+                                >
+                                    <i data-lucide="menu" class="w-5 h-5"></i>
+                                </button>
+                                
+                                <div className="text-left">
+                                    <h2 className="font-display font-black text-sm text-[#523A3E] hidden sm:block">
+                                        Welcome to Smart Study Planner, Membantu Jadwal Belajarmu Menjadi Lebih Efisien!
+                                    </h2>
+                                    <h2 className="font-display font-black text-sm text-[#523A3E] sm:hidden">
+                                        Smart Study Planner 🎀
+                                    </h2>
+                                </div>
+                            </div>
+
+                            {/* Clock and notification icons sync */}
+                            <div className="flex items-center gap-3">
+                                <span className="text-xs font-bold text-coquette-hot flex items-center gap-1.5 self-center pb-0.5">
+                                    <span>🎀 {userName}</span>
+                                </span>
+                            </div>
+                        </header>
+
+                        {/* Mobile Navigation Panel Overlays */}
+                        {mobileMenuOpen && (
+                            <div className="lg:hidden fixed inset-0 z-40 flex">
+                                <div className="fixed inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)}></div>
+                                <div className="relative w-64 bg-white h-full p-6 flex flex-col justify-between shadow-2xl animate-slide-right z-50">
+                                    <div className="space-y-6">
+                                        <div className="flex justify-between items-center pb-4 border-b border-[#FFF0F2]">
+                                            <h2 className="font-display font-extrabold text-[#523A3E]">Menu 🌸</h2>
+                                            <button onClick={() => setMobileMenuOpen(false)} className="text-[#8A6167]">
+                                                <i data-lucide="x" class="w-5 h-5"></i>
+                                            </button>
+                                        </div>
+                                        <nav className="space-y-1">
+                                            {navItems.map((item) => (
+                                                <button
+                                                    key={item.id}
+                                                    onClick={() => handleTabChange(item.id)}
+                                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold ${
+                                                        activeTab === item.id
+                                                            ? 'bg-[#FFEBEF] text-[#FF6384] font-extrabold'
+                                                            : 'text-[#8A6167] hover:bg-[#FFF5F6]'
+                                                    }`}
+                                                >
+                                                    <i data-lucide={item.icon} class="w-4 h-4"></i>
+                                                    <span>{item.label}</span>
+                                                </button>
+                                            ))}
+                                        </nav>
+                                    </div>
+                                    <p className="text-[11px] text-[#A67E83] text-center italic">Coquette Planner Studio 🌸</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Scrolling Layout Sheet - STACKED SINGLE PAGE */}
+                        <main className="flex-1 overflow-y-auto p-4 md:p-6 space-y-12">
+                            
+                            {/* SECTION 1: Overview Dashboard */}
+                            <section id="dashboard" className="scroll-mt-20 bg-white rounded-3xl p-6 border border-[#FFD0D8] shadow-sm">
+                                <span className="text-[10px] font-extrabold text-[#FF6384] tracking-widest uppercase bg-[#FFF0F2] px-2.5 py-1 rounded-md block mb-6 w-fit">
+                                    Page 1 — Dashboard Overview
+                                </span>
+                                <DashboardView 
+                                    userName={userName} 
+                                    setUserName={setUserName}
+                                    subjects={subjects}
+                                    assignments={assignments}
+                                    schedules={schedules}
+                                    habits={habits}
+                                    exams={exams}
+                                    todos={todos}
+                                    setActiveTab={handleTabChange}
+                                />
+                            </section>
+
+                            {/* SECTION 2: Jadwal & Tugas */}
+                            <section id="schedule" className="scroll-mt-20 bg-white rounded-3xl p-6 border border-[#FFD0D8] shadow-sm">
+                                <span className="text-[10px] font-extrabold text-[#FF6384] tracking-widest uppercase bg-[#FFF0F2] px-2.5 py-1 rounded-md block mb-6 w-fit">
+                                    Page 2 — Jadwal Belajar & Manajemen Tugas
+                                </span>
+                                <ScheduleAndTasksView 
+                                    schedules={schedules}
+                                    setSchedules={setSchedules}
+                                    assignments={assignments}
+                                    setAssignments={setAssignments}
+                                    subjects={subjects}
+                                    addNotification={addNotification}
+                                />
+                            </section>
+
+                            {/* SECTION 3: Ujian & Kalender */}
+                            <section id="exams" className="scroll-mt-20 bg-white rounded-3xl p-6 border border-[#FFD0D8] shadow-sm">
+                                <span className="text-[10px] font-extrabold text-[#FF6384] tracking-widest uppercase bg-[#FFF0F2] px-2.5 py-1 rounded-md block mb-6 w-fit">
+                                    Page 3 — Kalender Akademik & Target Ujian
+                                </span>
+                                <ExamsAndCalendarView 
+                                    exams={exams}
+                                    setExams={setExams}
+                                    schedules={schedules}
+                                    assignments={assignments}
+                                    subjects={subjects}
+                                    addNotification={addNotification}
+                                />
+                            </section>
+
+                            {/* SECTION 4: Fokus & Habit Tracker */}
+                            <section id="focus" className="scroll-mt-20 bg-white rounded-3xl p-6 border border-[#FFD0D8] shadow-sm">
+                                <span className="text-[10px] font-extrabold text-[#FF6384] tracking-widest uppercase bg-[#FFF0F2] px-2.5 py-1 rounded-md block mb-6 w-fit">
+                                    Page 4 — Pomodoro & Habit Tracker
+                                </span>
+                                <FocusAndHabitsView 
+                                    todos={todos}
+                                    setTodos={setTodos}
+                                    habits={habits}
+                                    setHabits={setHabits}
+                                    addNotification={addNotification}
+                                />
+                            </section>
+
+                            {/* SECTION 5: Pelajaran & Nilai */}
+                            <section id="subjects" className="scroll-mt-20 bg-white rounded-3xl p-6 border border-[#FFD0D8] shadow-sm">
+                                <span className="text-[10px] font-extrabold text-[#FF6384] tracking-widest uppercase bg-[#FFF0F2] px-2.5 py-1 rounded-md block mb-6 w-fit">
+                                    Page 5 — Buku Nilai (Grade Tracker) & Perkembangan
+                                </span>
+                                <SubjectAndGradesView 
+                                    subjects={subjects}
+                                    setSubjects={setSubjects}
+                                    grades={grades}
+                                    setGrades={setGrades}
+                                    assignments={assignments}
+                                    addNotification={addNotification}
+                                />
+                            </section>
+
+                            {/* SECTION 6: Catatan Belajar */}
+                            <section id="notes" className="scroll-mt-20 bg-white rounded-3xl p-6 border border-[#FFD0D8] shadow-sm">
+                                <span className="text-[10px] font-extrabold text-[#FF6384] tracking-widest uppercase bg-[#FFF0F2] px-2.5 py-1 rounded-md block mb-6 w-fit">
+                                    Page 6 — Notebook Kertas Bergaris
+                                </span>
+                                <NotesSectionView 
+                                    notes={notes}
+                                    setNotes={setNotes}
+                                    addNotification={addNotification}
+                                />
+                            </section>
+
+                        </main>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- DASHBOARD SUB-VIEW COMPONENT ---
+        function DashboardView({ userName, setUserName, subjects, assignments, schedules, habits, exams, todos, setActiveTab }) {
+            const [time, setTime] = useState(new Date());
+            const [motivation, setMotivation] = useState(DAILY_MOTIVATIONS[0]);
+            const [isEditingName, setIsEditingName] = useState(false);
+            const [tempName, setTempName] = useState(userName);
+
+            useEffect(() => {
+                const timer = setInterval(() => setTime(new Date()), 1000);
+                return () => clearInterval(timer);
+            }, []);
+
+            const getRandomMotivation = () => {
+                const currentIndex = DAILY_MOTIVATIONS.indexOf(motivation);
+                let nextIndex = Math.floor(Math.random() * DAILY_MOTIVATIONS.length);
+                if (nextIndex === currentIndex) {
+                    nextIndex = (nextIndex + 1) % DAILY_MOTIVATIONS.length;
+                }
+                setMotivation(DAILY_MOTIVATIONS[nextIndex]);
+            };
+
+            const handleNameSave = () => {
+                if (tempName.trim()) {
+                    setUserName(tempName.trim());
+                    setIsEditingName(false);
+                }
+            };
+
+            const completedTaskCount = assignments.filter((a) => a.status === 'completed').length;
+            const taskProgress = assignments.length > 0 ? Math.round((completedTaskCount / assignments.length) * 100) : 0;
+
+            const completedTodoCount = todos.filter((t) => t.completed).length;
+            const todoProgress = todos.length > 0 ? Math.round((completedTodoCount / todos.length) * 100) : 0;
+
+            const daysOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const todayName = daysOfWeek[time.getDay()];
+            const schedulesToday = schedules.filter((s) => s.day === todayName);
+
+            const upcomingExams = exams.filter((e) => new Date(e.date) >= new Date().setHours(0,0,0,0));
+            const bestStreak = habits.length > 0 ? Math.max(...habits.map((h) => h.streak)) : 0;
+
+            let greeting = 'Good Morning';
+            const hour = time.getHours();
+            if (hour >= 12 && hour < 17) greeting = 'Good Afternoon';
+            else if (hour >= 17) greeting = 'Good Evening';
+
+            const formattedDate = time.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+
+            return (
+                <div className="space-y-6 text-left">
+                    {/* Hero Welcome banner */}
+                    <div className="relative overflow-hidden rounded-3xl border border-[#FFD0D8] bg-[#FFF5F6]/75 p-6 md:p-8">
+                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                            <div className="space-y-2">
+                                <div className="flex items-center gap-2 text-[#FF6384] font-medium text-xs md:text-sm">
+                                    <span>🌸 Beautiful Day for Learning</span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {isEditingName ? (
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="text"
+                                                value={tempName}
+                                                onChange={(e) => setTempName(e.target.value)}
+                                                className="rounded-xl border border-[#FFD0D8] px-3 py-1 text-2xl font-bold"
+                                                maxLength={20}
+                                                autoFocus
+                                            />
+                                            <button onClick={handleNameSave} className="rounded-xl bg-[#FF8DA1] px-3 py-1.5 text-xs text-white">Save</button>
+                                        </div>
+                                    ) : (
+                                        <h1 className="font-display text-3xl md:text-4xl font-bold text-[#523A3E]">
+                                            {greeting}, <span className="text-coquette-hot cursor-pointer underline" onClick={() => setIsEditingName(true)}>{userName}</span> 🎀
+                                        </h1>
+                                    )}
+                                </div>
+                                <span className="text-xs text-[#7E575C] font-semibold block">Hari ini: {formattedDate}</span>
+                            </div>
+
+                            {/* Clock digital with custom Asia/Makassar timezone */}
+                            <div className="flex items-center gap-3 rounded-2xl border border-rose-100 bg-white p-3 md:p-4 shadow-xs">
+                                <div>
+                                    <div className="font-mono text-xl md:text-2xl font-bold text-[#523A3E]">
+                                        {time.toLocaleTimeString('id-ID', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                                    </div>
+                                    <p className="text-[10px] text-[#A27A80] font-medium tracking-wider uppercase mt-0.5">WITA Digital Clock</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Coquette Quote */}
+                        <div className="mt-6 flex items-start gap-3 rounded-2xl bg-white p-4 border border-[#FFE3E7]">
+                            <div className="text-2xl text-[#FF8DA1] font-bold leading-none">“</div>
+                            <div className="flex-1">
+                                <p className="italic text-xs md:text-sm text-[#6E4249]">{motivation}</p>
+                                <div className="mt-2 flex items-center justify-between">
+                                    <span className="text-[9px] text-[#B58E94]">Daily Inspiration</span>
+                                    <button onClick={getRandomMotivation} className="text-[11px] text-[#FF6384] font-bold">Next Quote</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Dashboard grid stats overview */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="rounded-2xl border border-[#FFD0D8] bg-white p-5 cursor-pointer hover:-translate-y-1 transition-all" onClick={() => setActiveTab('schedule')}>
+                            <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">Tugas Terdaftar</span>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-3xl font-display font-bold text-[#523A3E]">{completedTaskCount}</span>
+                                <span className="text-xs text-gray-400">/ {assignments.length} Selesai</span>
+                            </div>
+                            <div className="w-full bg-[#FFF0F2] rounded-full h-1 mt-3 overflow-hidden">
+                                <div className="bg-[#FF8DA1] h-1 rounded-full" style={{ width: `${taskProgress}%` }} />
+                            </div>
+                        </div>
+                        
+                        <div className="rounded-2xl border border-[#FFD0D8] bg-white p-5 cursor-pointer hover:-translate-y-1 transition-all" onClick={() => setActiveTab('focus')}>
+                            <span className="text-xs text-teal-600 font-bold uppercase tracking-wider block mb-1">Daily Checklist</span>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-3xl font-display font-bold text-teal-700">{completedTodoCount}</span>
+                                <span className="text-xs text-teal-400">/ {todos.length} Checklist</span>
+                            </div>
+                            <div className="w-full bg-teal-50 rounded-full h-1 mt-3 overflow-hidden">
+                                <div className="bg-teal-400 h-1 rounded-full" style={{ width: `${todoProgress}%` }} />
+                            </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#FFD0D8] bg-white p-5 cursor-pointer hover:-translate-y-1 transition-all" onClick={() => setActiveTab('focus')}>
+                            <span className="text-xs text-amber-600 font-bold uppercase tracking-wider block mb-1">Streak Kebiasaan</span>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-3xl font-display font-bold text-amber-700">{bestStreak}</span>
+                                <span className="text-xs text-amber-500">Hari Tanpa Putus</span>
+                            </div>
+                        </div>
+
+                        <div className="rounded-2xl border border-[#FFD0D8] bg-white p-5 cursor-pointer hover:-translate-y-1 transition-all" onClick={() => setActiveTab('subjects')}>
+                            <span className="text-xs text-purple-600 font-bold uppercase tracking-wider block mb-1">Mata Pelajaran</span>
+                            <div className="flex items-baseline gap-2">
+                                <span className="text-3xl font-display font-bold text-purple-700">{subjects.length}</span>
+                                <span className="text-xs text-purple-500">Mata Pelajaran Aktif</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- SCHEDULE & TASKS VIEW COMPONENT ---
+        function ScheduleAndTasksView({ schedules, setSchedules, assignments, setAssignments, subjects, addNotification }) {
+            const [schSubject, setSchSubject] = useState('');
+            const [schDay, setSchDay] = useState('Monday');
+            const [schStart, setSchStart] = useState('08:00');
+            const [schEnd, setSchEnd] = useState('09:30');
+            const [schNotes, setSchNotes] = useState('');
+            const [schColor, setSchColor] = useState('#FFB4C2');
+
+            const [taskTitle, setTaskTitle] = useState('');
+            const [taskSubject, setTaskSubject] = useState('');
+            const [taskDueDate, setTaskDueDate] = useState('2026-06-12');
+            const [taskPriority, setTaskPriority] = useState('medium');
+
+            const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+            const handleAddSchedule = (e) => {
+                e.preventDefault();
+                const subject = schSubject || (subjects[0]?.name || 'Belajar Mandiri');
+                const newSch = {
+                    id: 'sch-' + Date.now(),
+                    subjectName: subject,
+                    day: schDay,
+                    startTime: schStart,
+                    endTime: schEnd,
+                    notes: schNotes,
+                    color: schColor
+                };
+                setSchedules((prev) => [...prev, newSch]);
+                playChimeSound('success');
+                addNotification('Jadwal Ditambahkan', `Pelajaran ${subject} hari ${schDay} ditambahkan!`, 'schedule');
+                setSchNotes('');
+            };
+
+            const handleAddTask = (e) => {
+                e.preventDefault();
+                if (!taskTitle.trim()) return;
+                const subject = taskSubject || (subjects[0]?.name || 'Sains');
+                const newTask = {
+                    id: 'ass-' + Date.now(),
+                    title: taskTitle,
+                    subjectName: subject,
+                    dueDate: taskDueDate,
+                    priority: taskPriority,
+                    status: 'todo'
+                };
+                setAssignments((prev) => [...prev, newTask]);
+                playChimeSound('success');
+                addNotification('Tugas Baru', `Tugas "${taskTitle}" ditambahkan ke radar belajarmu!`, 'assignment');
+                setTaskTitle('');
+            };
+
+            const toggleTaskStatus = (id, currentStatus) => {
+                const nextStatus = currentStatus === 'completed' ? 'todo' : 'completed';
+                setAssignments((prev) =>
+                    prev.map((a) => (a.id === id ? { ...a, status: nextStatus } : a))
+                );
+                if (nextStatus === 'completed') {
+                    playChimeSound('levelUp');
+                } else {
+                    playChimeSound('success');
+                }
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
+                    
+                    {/* Add Schedule Side */}
+                    <div className="space-y-4">
+                        <h3 className="font-display font-extrabold text-base text-[#523A3E]">🌸 Buat Jadwal Pelajaran Baru</h3>
+                        <form onSubmit={handleAddSchedule} className="space-y-3 bg-[#FFFBFB] p-4 rounded-2xl border border-pink-100">
+                            <div>
+                                <label className="block text-[10px] font-bold text-[#8A6167] uppercase mb-1">Mata Pelajaran</label>
+                                <select
+                                    value={schSubject}
+                                    onChange={(e) => setSchSubject(e.target.value)}
+                                    className="w-full text-xs rounded-xl border border-[#FFD0D8] px-3 py-2 bg-white"
+                                >
+                                    {subjects.map((sub) => (
+                                        <option key={sub.id} value={sub.name}>{sub.name}</option>
+                                    ))}
+                                    <option value="Belajar Mandiri">Belajar Mandiri</option>
+                                </select>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-[#8A6167] uppercase mb-1">Hari</label>
+                                    <select
+                                        value={schDay}
+                                        onChange={(e) => setSchDay(e.target.value)}
+                                        className="w-full text-xs rounded-xl border border-[#FFD0D8] px-3 py-2 bg-white"
+                                    >
+                                        {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-[#8A6167] uppercase mb-1">Warna Label</label>
+                                    <div className="flex gap-1.5 items-center h-8">
+                                        {PASTEL_COLORS.map((col) => (
+                                            <button
+                                                key={col}
+                                                type="button"
+                                                onClick={() => setSchColor(col)}
+                                                className={`h-5 w-5 rounded-full border ${schColor === col ? 'ring-2 ring-[#FF8DA1] border-white' : 'border-gray-200'}`}
+                                                style={{ backgroundColor: col }}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label className="block text-[10px] font-bold text-[#8A6167] uppercase mb-1">Jam Mulai</label>
+                                    <input type="time" value={schStart} onChange={(e) => setSchStart(e.target.value)} className="w-full text-xs rounded-xl border border-[#FFD0D8] px-3 py-1.5" />
+                                </div>
+                                <div>
+                                    <label className="block text-[10px] font-bold text-[#8A6167] uppercase mb-1">Jam Selesai</label>
+                                    <input type="time" value={schEnd} onChange={(e) => setSchEnd(e.target.value)} className="w-full text-xs rounded-xl border border-[#FFD0D8] px-3 py-1.5" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-[10px] font-bold text-[#8A6167] uppercase mb-1">Catatan</label>
+                                <input type="text" placeholder="Contoh: Bab 2 Aljabar, bawa penggaris" value={schNotes} onChange={(e) => setSchNotes(e.target.value)} className="w-full text-xs rounded-xl border border-[#FFD0D8] px-3 py-2" />
+                            </div>
+                            <button type="submit" className="w-full bg-[#FF8DA1] text-white py-1.5 rounded-xl font-bold text-xs">Simpan Jadwal</button>
+                        </form>
+                    </div>
+
+                    {/* Tasks/Assignments checklist panel */}
+                    <div className="space-y-4">
+                        <h3 className="font-display font-extrabold text-base text-[#523A3E]">🎀 Daftar Tugas & Deadline</h3>
+                        <form onSubmit={handleAddTask} className="flex gap-2">
+                            <input
+                                type="text"
+                                placeholder="Ketik deskripsi tugas barumu..."
+                                value={taskTitle}
+                                onChange={(e) => setTaskTitle(e.target.value)}
+                                className="flex-1 text-xs rounded-xl border border-pink-200 px-3 py-1.5"
+                                required
+                            />
+                            <button type="submit" className="bg-[#FF8DA1] text-white px-4 text-xs font-bold rounded-xl shrink-0">Add Task</button>
+                        </form>
+
+                        <div className="space-y-2 max-h-56 overflow-y-auto">
+                            {assignments.map((task) => (
+                                <div key={task.id} className={`flex items-center justify-between p-3 border rounded-xl ${task.status === 'completed' ? 'bg-emerald-50/40 border-emerald-100 line-through text-gray-400' : 'bg-white border-pink-100'}`}>
+                                    <div className="flex items-center gap-2">
+                                        <button onClick={() => toggleTaskStatus(task.id, task.status)} className={`h-4.5 w-4.5 rounded-lg border flex items-center justify-center shrink-0 ${task.status === 'completed' ? 'bg-emerald-500 text-white border-emerald-500' : 'border-[#FFD0D8]'}`}>
+                                            {task.status === 'completed' && <i data-lucide="check" class="w-3 h-3 text-white"></i>}
+                                        </button>
+                                        <span className="text-xs font-semibold text-[#523A3E]">{task.title} <span className="text-[10px] text-gray-400 font-normal">({task.subjectName})</span></span>
+                                    </div>
+                                    <span className="text-[10px] bg-red-50 text-red-500 px-2 py-0.5 rounded font-bold">Due: {task.dueDate}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- EXAMS & CALENDAR VIEW COMPONENT ---
+        function ExamsAndCalendarView({ exams, setExams, schedules, assignments, subjects, addNotification }) {
+            const [examTitle, setExamTitle] = useState('');
+            const [examSubject, setExamSubject] = useState('');
+            const [examDate, setExamDate] = useState('2026-06-15');
+            const [examTarget, setExamTarget] = useState(95);
+
+            const handleAddExam = (e) => {
+                e.preventDefault();
+                if (!examTitle.trim()) return;
+                const subject = examSubject || (subjects[0]?.name || 'Matematika');
+                const newExam = {
+                    id: 'exam-' + Date.now(),
+                    title: examTitle,
+                    subjectName: subject,
+                    date: examDate,
+                    targetGrade: examTarget
+                };
+                setExams((prev) => [...prev, newExam]);
+                playChimeSound('success');
+                addNotification('Exam Planner', `Target ujian "${examTitle}" berhasil tersimpan! 🏆`, 'exam');
+                setExamTitle('');
+            };
+
+            return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+                    <div className="space-y-4">
+                        <h3 className="font-display font-extrabold text-base text-[#523A3E]">⭐ Target Ujian Mendatang</h3>
+                        <form onSubmit={handleAddExam} className="bg-pink-50/50 border border-pink-100 p-4 rounded-2xl space-y-3">
+                            <input type="text" placeholder="Nama Evaluasi/Topik Ujian..." value={examTitle} onChange={(e) => setExamTitle(e.target.value)} className="w-full text-xs rounded-xl border border-[#FFD0D8] px-3 py-2 bg-white" required />
+                            <div className="grid grid-cols-2 gap-2">
+                                <select value={examSubject} onChange={(e) => setExamSubject(e.target.value)} className="w-full text-xs rounded-xl border border-pink-200 px-3 py-1.5 bg-white">
+                                    {subjects.map((sub) => <option key={sub.id} value={sub.name}>{sub.name}</option>)}
+                                </select>
+                                <input type="number" placeholder="Target Nilai..." value={examTarget} onChange={(e) => setExamTarget(parseInt(e.target.value) || 0)} className="w-full text-xs rounded-xl border border-pink-200 px-3 py-1.5 bg-white" min={0} max={100} />
+                            </div>
+                            <input type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className="w-full text-xs rounded-xl border border-pink-100 px-3 py-2 bg-white" />
+                            <button type="submit" className="w-full bg-[#FF8DA1] text-white py-1.5 rounded-xl font-bold text-xs">Simpan Rencana Ujian</button>
+                        </form>
+                    </div>
+
+                    <div className="space-y-2">
+                        <h3 className="font-display font-extrabold text-base text-[#523A3E]">💡 Countdown Ujian</h3>
+                        <div className="space-y-2">
+                            {exams.map((ex) => {
+                                const diff = Math.ceil((new Date(ex.date).getTime() - new Date().setHours(0,0,0,0)) / (1000 * 3600 * 24));
+                                return (
+                                    <div key={ex.id} className="p-3 bg-[#FFFBFB] rounded-2xl border border-pink-100 flex justify-between items-center">
+                                        <div>
+                                            <span className="text-[10px] font-bold text-coquette-hot block uppercase">{ex.subjectName}</span>
+                                            <h4 className="font-display text-xs font-bold text-[#523A3E]">{ex.title}</h4>
+                                        </div>
+                                        <div className="text-right">
+                                            <span className="text-xs bg-yellow-400/20 text-yellow-800 px-2 py-0.5 rounded font-bold">Target: {ex.targetGrade}</span>
+                                            <p className="text-[10px] text-rose-500 font-bold mt-1">{diff <= 0 ? 'Hari ini!' : `${diff} Hari Lagi`}</p>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- FOCUS DESK WITH POMODORO & HABITS VIEW ---
+        function FocusAndHabitsView({ todos, setTodos, habits, setHabits, addNotification }) {
+            const [timeLeft, setTimeLeft] = useState(25 * 60);
+            const [isRunning, setIsRunning] = useState(false);
+            const [timerMode, setTimerMode] = useState('focus');
+            const [newTodo, setNewTodo] = useState('');
+            const timerRef = useRef(null);
+
+            useEffect(() => {
+                if (isRunning) {
+                    timerRef.current = setInterval(() => {
+                        setTimeLeft((prev) => {
+                            if (prev <= 1) {
+                                clearInterval(timerRef.current);
+                                setIsRunning(false);
+                                playChimeSound('levelUp');
+                                addNotification('Pomodoro Done!', 'Sesi fokus berakhir, mari hirup udara segar sejenak 🌸');
+                                return 0;
+                            }
+                            return prev - 1;
+                        });
+                    }, 1000);
+                } else {
+                    if (timerRef.current) clearInterval(timerRef.current);
+                }
+                return () => clearInterval(timerRef.current);
+            }, [isRunning]);
+
+            const switchMode = (mode) => {
+                setIsRunning(false);
+                setTimerMode(mode);
+                if (mode === 'focus') setTimeLeft(25 * 60);
+                else setTimeLeft(5 * 60);
+            };
+
+            const formatTime = (secs) => {
+                const m = Math.floor(secs / 60);
+                const s = secs % 60;
+                return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            };
+
+            const toggleTodo = (id) => {
+                setTodos((prev) => prev.map((t) => t.id === id ? { ...t, completed: !t.completed } : t));
+                playChimeSound('success');
+            };
+
+            const handleNewTodo = (e) => {
+                e.preventDefault();
+                if (!newTodo.trim()) return;
+                const item = { id: 'todo-' + Date.now(), text: newTodo, completed: false, date: '2026-06-08' };
+                setTodos((prev) => [item, ...prev]);
+                setNewTodo('');
+                playChimeSound('success');
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-left">
+                    {/* Pomodoro controls display */}
+                    <div className="rounded-2xl border border-pink-100 bg-white p-6 shadow-xs text-center flex flex-col justify-center">
+                        <span className="text-xs font-bold text-[#E5919F] uppercase tracking-widest block mb-4">🎀 Ambient Pomodoro Desk 🎀</span>
+                        
+                        <div className="flex justify-center gap-2 max-w-xs mx-auto mb-6 bg-pink-50/50 p-1 rounded-xl">
+                            <button onClick={() => switchMode('focus')} className={`flex-1 py-1 text-xs font-bold rounded-lg ${timerMode === 'focus' ? 'bg-[#FF8DA1] text-white' : 'text-gray-500'}`}>Study (25m)</button>
+                            <button onClick={() => switchMode('break')} className={`flex-1 py-1 text-xs font-bold rounded-lg ${timerMode === 'break' ? 'bg-emerald-400 text-white' : 'text-gray-500'}`}>Rest (5m)</button>
+                        </div>
+
+                        <span className="text-4xl font-mono font-extrabold text-[#523A3E] tracking-wider mb-6">{formatTime(timeLeft)}</span>
+                        
+                        <div className="flex gap-2 justify-center">
+                            <button onClick={() => setIsRunning(!isRunning)} className="bg-[#FF8DA1] hover:bg-[#FF6384] text-white font-bold text-xs px-6 py-2.5 rounded-full">
+                                {isRunning ? 'PAUSE TIMER' : 'START FOCUS'}
+                            </button>
+                            <button onClick={() => switchMode(timerMode)} className="bg-gray-100 px-4 py-2 text-xs rounded-full">Reset</button>
+                        </div>
+                    </div>
+
+                    {/* Quick Daily Todos */}
+                    <div className="space-y-4">
+                        <h3 className="font-display font-extrabold text-base text-[#523A3E]">📝 Checklist Harian Pendek</h3>
+                        <form onSubmit={handleNewTodo} className="flex gap-2">
+                            <input type="text" placeholder="Draf agenda harian..." value={newTodo} onChange={(e) => setNewTodo(e.target.value)} className="flex-1 text-xs rounded-xl border border-pink-100 px-3 py-1.5" required />
+                            <button type="submit" className="bg-[#FF8DA1] text-white px-4 text-xs font-bold rounded-xl shrink-0">Add</button>
+                        </form>
+
+                        <div className="space-y-2 max-h-52 overflow-y-auto">
+                            {todos.map((t) => (
+                                <div key={t.id} className="flex items-center gap-2 p-2 bg-[#FFFBFB] rounded-xl border border-pink-50">
+                                    <button onClick={() => toggleTodo(t.id)} className={`h-4.5 w-4.5 rounded-lg border flex items-center justify-center shrink-0 ${t.completed ? 'bg-emerald-500 border-emerald-500' : 'border-[#FFD0D8]'}`}>
+                                        {t.completed && <i data-lucide="check" class="w-3 h-3 text-white"></i>}
+                                    </button>
+                                    <span className={`text-xs ${t.completed ? 'line-through text-gray-400' : 'text-[#523A3E]'}`}>{t.text}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- SUBJECT & GRADES TRACKER COMPONENT ---
+        function SubjectAndGradesView({ subjects, setSubjects, grades, setGrades, assignments, addNotification }) {
+            const [gradeSub, setGradeSub] = useState('');
+            const [gradeTitle, setGradeTitle] = useState('');
+            const [gradeScore, setGradeScore] = useState(90);
+
+            const handleAddGrade = (e) => {
+                e.preventDefault();
+                if (!gradeTitle.trim()) return;
+                const activeSub = gradeSub || (subjects[0]?.name || 'Matematika');
+                const newGr = {
+                    id: 'gr-' + Date.now(),
+                    subjectName: activeSub,
+                    title: gradeTitle,
+                    score: gradeScore,
+                    date: new Date().toISOString().split('T')[0]
+                };
+                setGrades((prev) => [newGr, ...prev]);
+                playChimeSound('levelUp');
+                addNotification('Buku Nilai', `Evaluasi pelajaran ${activeSub} dengan skor ${gradeScore} telah dicatat! ✨`, 'system');
+                setGradeTitle('');
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-left">
+                    {/* Progress Slider Lists */}
+                    <div className="lg:col-span-1 space-y-4">
+                        <h3 className="font-display font-extrabold text-sm text-[#523A3E]">📈 Progress Belajar Pelajaran</h3>
+                        <div className="space-y-4">
+                            {subjects.map((sub) => (
+                                <div key={sub.id} className="p-3 bg-white rounded-2xl border border-pink-100">
+                                    <div className="flex justify-between text-xs font-bold mb-1">
+                                        <span>{sub.name}</span>
+                                        <span className="text-[#FF6384]">{sub.progress}%</span>
+                                    </div>
+                                    <div className="w-full bg-[#FFF0F2] rounded-full h-1.5 overflow-hidden">
+                                        <div className="bg-[#FF8DA1] h-1.5 rounded-full" style={{ width: `${sub.progress}%` }} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Simple grade input form */}
+                    <div className="lg:col-span-1 border border-pink-100 bg-white p-4 rounded-3xl space-y-3 h-fit">
+                        <h3 className="font-display font-extrabold text-sm text-[#523A3E]">🏆 Input Skor Baru</h3>
+                        <form onSubmit={handleAddGrade} className="space-y-3">
+                            <select value={gradeSub} onChange={(e) => setGradeSub(e.target.value)} className="w-full text-xs rounded-xl border border-pink-200 px-3 py-1.5 bg-white">
+                                {subjects.map((sub) => <option key={sub.id} value={sub.name}>{sub.name}</option>)}
+                            </select>
+                            <input type="text" placeholder="Detail evaluasi (e.g. PH 1)..." value={gradeTitle} onChange={(e) => setGradeTitle(e.target.value)} className="w-full text-xs rounded-xl border border-pink-100 px-3 py-2 bg-white" required />
+                            <input type="number" placeholder="Nilai Evaluasi (0-100)" value={gradeScore} onChange={(e) => setGradeScore(parseInt(e.target.value) || 0)} className="w-full text-xs rounded-xl border border-pink-100 px-3 py-1.5 bg-white" min={0} max={100} required />
+                            <button type="submit" className="w-full bg-[#FF8DA1] text-white py-1.5 rounded-xl font-bold text-xs mt-1">Catat Hasil Nilai</button>
+                        </form>
+                    </div>
+
+                    {/* RIWAYAT NILAI */}
+                    <div className="lg:col-span-1 border border-pink-100 bg-white p-4 rounded-3xl">
+                        <h3 className="font-display font-extrabold text-sm text-[#523A3E] mb-3">📋 Arsip Buku Nilai</h3>
+                        <div className="space-y-2 max-h-56 overflow-y-auto">
+                            {grades.map((g) => (
+                                <div key={g.id} className="flex justify-between items-center text-xs p-2 bg-pink-50/40 rounded-xl">
+                                    <div>
+                                        <span className="font-bold text-[#523A3E] block">{g.title}</span>
+                                        <span className="text-[10px] text-gray-400">{g.subjectName}</span>
+                                    </div>
+                                    <span className="text-xs bg-emerald-500 font-extrabold text-white px-2 py-0.5 rounded-md">{g.score}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- STUDY NOTES SUB-SECTION VIEW ---
+        function NotesSectionView({ notes, setNotes, addNotification }) {
+            const [search, setSearch] = useState('');
+            const [selectedCategory, setSelectedCategory] = useState('All');
+            const [noteTitle, setNoteTitle] = useState('');
+            const [noteContent, setNoteContent] = useState('');
+            const [noteCategory, setNoteCategory] = useState('class_note');
+            const [activeNoteId, setActiveNoteId] = useState(notes[0]?.id || null);
+            const [isEditing, setIsEditing] = useState(false);
+
+            const activeNote = notes.find((n) => n.id === activeNoteId);
+
+            const handleAddNewNote = () => {
+                const newN = {
+                    id: 'not-' + Date.now(),
+                    title: 'Draf Catatan Baru 📜',
+                    content: 'Tulis ringkasan rumus matematika, hafalan biologi, atau kisi-kisi kelasmu di sini...',
+                    category: 'class_note',
+                    updatedAt: new Date().toISOString()
+                };
+                setNotes((prev) => [newN, ...prev]);
+                setActiveNoteId(newN.id);
+                setNoteTitle(newN.title);
+                setNoteContent(newN.content);
+                setNoteCategory(newN.category);
+                setIsEditing(true);
+                playChimeSound('success');
+            };
+
+            const handleSaveNote = () => {
+                setNotes((prev) => prev.map((n) => n.id === activeNoteId ? {
+                    ...n,
+                    title: noteTitle,
+                    content: noteContent,
+                    category: noteCategory,
+                    updatedAt: new Date().toISOString()
+                } : n));
+                setIsEditing(false);
+                playChimeSound('success');
+            };
+
+            const selectNote = (n) => {
+                setActiveNoteId(n.id);
+                setNoteTitle(n.title);
+                setNoteContent(n.content);
+                setNoteCategory(n.category);
+                setIsEditing(false);
+            };
+
+            const CATEGORY_LABELS = {
+                summary: 'Ringkasan',
+                formula: 'Rumus',
+                memorization: 'Hafalan',
+                class_note: 'Catatan Kelas'
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-left">
+                    {/* Left Sidebar and Filter tabs */}
+                    <div className="lg:col-span-4 space-y-3">
+                        <div className="flex gap-1.5 border-b border-[#FFF0F2] pb-2">
+                            <button onClick={handleAddNewNote} className="w-full bg-[#FF8DA1] text-white py-1.5 rounded-xl font-bold text-xs flex justify-center items-center gap-1">
+                                <span>Tulis Catatan 🎀</span>
+                            </button>
+                        </div>
+
+                        <div className="space-y-2 max-h-60 overflow-y-auto">
+                            {notes.map((n) => (
+                                <button key={n.id} onClick={() => selectNote(n)} className={`w-full text-left p-3 rounded-2xl border transition-all ${n.id === activeNoteId ? 'bg-pink-100/60 border-pink-300' : 'bg-white border-pink-100'}`}>
+                                    <h4 className="font-display font-extrabold text-xs text-[#523A3E] truncate">{n.title}</h4>
+                                    <p className="text-[11px] text-gray-400 line-clamp-1 mt-1">{n.content}</p>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Note Content display sheet mimics a lined binder pad */}
+                    <div className="lg:col-span-8">
+                        {activeNote ? (
+                            <div className="rounded-2xl border border-pink-200 bg-[#FCFCFC] p-4 relative min-h-[250px] shadow-3xs flex flex-col justify-between">
+                                <div className="absolute top-0 bottom-0 left-6 w-px bg-red-200 opacity-40" />
+                                
+                                {isEditing ? (
+                                    <div className="pl-6 space-y-3">
+                                        <input type="text" value={noteTitle} onChange={(e) => setNoteTitle(e.target.value)} className="w-full font-display font-bold text-sm border-b border-pink-100 focus:outline-none focus:border-pink-300" />
+                                        <textarea value={noteContent} onChange={(e) => setNoteContent(e.target.value)} rows={8} className="w-full text-xs font-mono focus:outline-none focus:ring-1 focus:ring-pink-200 p-2" />
+                                        <button onClick={handleSaveNote} className="bg-emerald-500 text-white font-bold text-xs px-4 py-1.5 rounded-lg">Save Changes</button>
+                                    </div>
+                                ) : (
+                                    <div className="pl-6">
+                                        <div className="flex justify-between items-center mb-4">
+                                            <h3 className="font-display font-bold text-sm text-[#523A3E]">{activeNote.title}</h3>
+                                            <button onClick={() => setIsEditing(true)} className="text-xs text-[#FF6384] border border-[#FFD0D8] px-2.5 py-1 rounded-lg">Edit Catatan</button>
+                                        </div>
+                                        <p className="text-xs text-gray-700 whitespace-pre-wrap font-sans leading-relaxed">{activeNote.content}</p>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-gray-400 italic text-center py-10">Pilih catatan atau draf draf baru.</p>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // --- RENDER BOOTSTRAP ---
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+
+        // Initialize lucide icons rendering
+        setTimeout(() => lucide.createIcons(), 50);
+    </script>
+</body>
+</html>
